@@ -1,1 +1,87 @@
-# summit-window-pipeline
+# Summit Window Pipeline
+
+Pipeline de datos que todos los días junta el pronóstico de clima de montaña para varios cerros de Argentina y calcula qué días son aptos para hacer trekking en cada uno.
+
+La pregunta que busca responder es simple: **¿qué día conviene salir a cada cerro?**
+
+## Estado
+
+En construcción. Por ahora el repo tiene solo la estructura base y las decisiones de diseño. El plan de trabajo está más abajo.
+
+## Fuente de datos
+
+[Open-Meteo](https://open-meteo.com/en/docs), API de clima gratuita y sin API key. Se consulta por coordenadas y por rango de fechas (`start_date` / `end_date`), lo que permite pedir solo la ventana de cada corrida y reprocesar días pasados.
+
+Datos que usamos de cada cerro:
+
+| Granularidad | Variables |
+|---|---|
+| Horaria | temperatura, viento, ráfagas, nevadas, visibilidad, isoterma 0 (`freezing_level_height`) |
+| Diaria | amanecer, atardecer, horas de luz |
+
+Cerros iniciales: Fitz Roy, Aconcagua, Lanín, Tronador y Champaquí. La lista vive en una tabla de Postgres, así que se pueden agregar cerros sin tocar el código.
+
+## Arquitectura
+
+```
+Open-Meteo API
+     |
+     v
+Extracción (Python + requests)   -> una ventana de fechas por corrida
+     |
+     v
+Staging en Parquet               -> volumen local
+     |
+     v
+Capa raw en el warehouse         -> datos tal como llegan
+     |
+     v
+Modelo en SQL                    -> esquema estrella + vista de consumo
+```
+
+Todo corre con Docker Compose y lo orquesta un DAG de Airflow que se ejecuta una vez por día.
+
+## Decisiones de diseño
+
+- **pandas para las transformaciones.** El volumen es chico (unos pocos cerros por 24 horas por día), así que no hace falta nada más pesado.
+- **Warehouse:** Redshift Serverless como destino final. Para desarrollar se usa un Postgres local en Docker, porque el SQL es casi el mismo y no tiene costo. El destino se cambia desde el `.env`.
+- **Postgres auxiliar** con el catálogo de cerros (nombre, provincia, altura y coordenadas). El pipeline lo lee para saber qué consultar.
+- **Airflow 3** con `CronDataIntervalTimetable`. Cada corrida procesa el día anterior completo usando `data_interval_start` y `data_interval_end`, nunca la fecha actual.
+- **Idempotencia:** antes de cargar una ventana se borran los datos de esa misma ventana. Correr dos veces el mismo día no duplica filas.
+- **Transformaciones en SQL** dentro del warehouse, separadas en capas: raw, modelo y consumo.
+- **Parámetros del índice en Airflow Variables** (por ejemplo, la ráfaga máxima aceptable), para ajustarlos sin tocar código.
+
+## Modelo de datos (borrador)
+
+- `dim_cerro`: un registro por cerro, sale del catálogo.
+- `dim_fecha`: un registro por día.
+- `fact_condiciones_diarias`: un registro por cerro y día, con las métricas resumidas (ráfaga máxima, nevada total, visibilidad mínima, horas de luz) y el índice de aptitud.
+- `vw_mejores_dias`: vista de consumo con los días aptos de cada cerro.
+
+## Estructura del repo
+
+```
+dags/                 DAG de Airflow
+src/summit_window/    código de extracción y transformación
+sql/                  scripts de creación de tablas y modelo
+tests/                tests unitarios
+data/                 salida local de Parquet (no se versiona)
+```
+
+## Plan de trabajo
+
+Cada paso se hace en su propia rama y entra por Pull Request.
+
+1. Extracción: consultar Open-Meteo y llevar la respuesta a un DataFrame.
+2. Tests unitarios y CI con GitHub Actions (tests y linter).
+3. Docker Compose con Airflow, Postgres de desarrollo y Postgres auxiliar.
+4. Carga: Parquet en staging y capa raw en el warehouse.
+5. DAG incremental e idempotente.
+6. Modelo en SQL: dimensiones, hechos y vista de consumo.
+7. Checks de calidad (nulos, rangos y duplicados).
+8. Conexión a Redshift y prueba de punta a punta.
+9. Revisión final del README y video de defensa.
+
+## Cómo correrlo
+
+Pendiente. Se completa cuando esté el Docker Compose.

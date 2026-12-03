@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Configuración local
+.env
+
+# Datos generados
+data/*
+!data/.gitkeep
+
+# Airflow
+logs/
+
+# Editor y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

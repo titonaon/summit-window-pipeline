@@ -1,0 +1,10 @@
+[project]
+name = "summit-window"
+version = "0.1.0"
+description = "Pipeline diario de clima de montaña para decidir días aptos para trekking"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pandas",
+    "requests",
+]
