@@ -6,6 +6,8 @@ from typing import Any
 import pandas as pd
 import requests
 
+from summit_window.retry import reintentar
+
 URL_PRONOSTICO = "https://api.open-meteo.com/v1/forecast"
 ZONA_HORARIA = "America/Argentina/Buenos_Aires"
 
@@ -25,6 +27,11 @@ VARIABLES_DIARIAS = {
 }
 
 
+class ApiNoDisponible(Exception):
+    """Open-Meteo no pudo responder en este momento."""
+
+
+@reintentar((requests.ConnectionError, requests.Timeout, ApiNoDisponible))
 def consultar_pronostico(latitud: float, longitud: float, desde: date, hasta: date) -> dict[str, Any]:
     """Pide a Open-Meteo los datos horarios y diarios de un punto entre dos fechas."""
     parametros = {
@@ -38,6 +45,11 @@ def consultar_pronostico(latitud: float, longitud: float, desde: date, hasta: da
         "end_date": hasta.isoformat(),
     }
     respuesta = requests.get(URL_PRONOSTICO, params=parametros, timeout=30)
+    # 429 y 5xx suelen ser momentáneos y vale la pena reintentar; un 400 es un error nuestro en los parámetros
+    if respuesta.status_code == 429 or respuesta.status_code >= 500:
+        raise ApiNoDisponible(f"Open-Meteo respondió {respuesta.status_code}")
+    if respuesta.status_code == 400:
+        raise ValueError(f"Parámetros inválidos: {respuesta.json().get('reason')}")
     respuesta.raise_for_status()
     return respuesta.json()
 
