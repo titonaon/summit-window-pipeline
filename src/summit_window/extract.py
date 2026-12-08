@@ -34,7 +34,7 @@ class ApiNoDisponible(Exception):
 @reintentar((requests.ConnectionError, requests.Timeout, ApiNoDisponible))
 def consultar_pronostico(latitud: float, longitud: float, desde: date, hasta: date) -> dict[str, Any]:
     """Pide a Open-Meteo los datos horarios y diarios de un punto entre dos fechas."""
-    parametros = {
+    parametros: dict[str, str | float] = {
         "latitude": latitud,
         "longitude": longitud,
         "hourly": ",".join(VARIABLES_HORARIAS),
@@ -51,7 +51,8 @@ def consultar_pronostico(latitud: float, longitud: float, desde: date, hasta: da
     if respuesta.status_code == 400:
         raise ValueError(f"Parámetros inválidos: {respuesta.json().get('reason')}")
     respuesta.raise_for_status()
-    return respuesta.json()
+    pronostico: dict[str, Any] = respuesta.json()
+    return pronostico
 
 
 def tabla_horaria(pronostico: dict[str, Any], cerro: str) -> pd.DataFrame:

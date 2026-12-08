@@ -13,6 +13,9 @@ dependencies = [
 dev = [
     "pytest",
     "ruff",
+    "mypy",
+    "pandas-stubs",
+    "types-requests",
 ]
 
 [tool.pytest.ini_options]
@@ -31,3 +34,8 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src"]
+strict = true
