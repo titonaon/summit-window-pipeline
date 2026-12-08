@@ -19,8 +19,9 @@ Cómo voy a ir armando el proyecto. Voy por partes: cada parte tiene su rama y e
 - [x] Reintentos y manejo de errores en la consulta
 
 ### 2. Tests y CI
-- [ ] Tests unitarios de las transformaciones con pytest
-- [ ] Workflow de GitHub Actions que corre ruff y pytest en cada PR
+- [x] Tests unitarios de las transformaciones con pytest
+- [x] Workflow de GitHub Actions que corre ruff, mypy y pytest en cada PR
+- [x] gitleaks en el CI para no subir credenciales
 
 ### 3. Entorno con Docker
 - [ ] `docker-compose.yml` con Airflow y Postgres
