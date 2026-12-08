@@ -27,3 +27,15 @@ jobs:
 
       - name: Tests
         run: pytest
+
+  secretos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # gitleaks necesita el historial completo para revisar todos los commits, no solo el último
+          fetch-depth: 0
+
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
