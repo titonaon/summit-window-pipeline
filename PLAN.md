@@ -13,10 +13,10 @@ Cómo voy a ir armando el proyecto. Voy por partes: cada parte tiene su rama y e
 ## Partes
 
 ### 1. Extracción
-- [ ] Función para consultar Open-Meteo por coordenadas y rango de fechas
-- [ ] Pasar los datos horarios a un DataFrame
-- [ ] Pasar los datos diarios (amanecer, atardecer, horas de luz) a otro DataFrame
-- [ ] Reintentos y manejo de errores en la consulta
+- [x] Función para consultar Open-Meteo por coordenadas y rango de fechas
+- [x] Pasar los datos horarios a un DataFrame
+- [x] Pasar los datos diarios (amanecer, atardecer, horas de luz) a otro DataFrame
+- [x] Reintentos y manejo de errores en la consulta
 
 ### 2. Tests y CI
 - [ ] Tests unitarios de las transformaciones con pytest
