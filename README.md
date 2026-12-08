@@ -85,3 +85,16 @@ Cada paso se hace en su propia rama y entra por Pull Request.
 ## Cómo correrlo
 
 Pendiente. Se completa cuando esté el Docker Compose.
+
+## Desarrollo
+
+```
+python -m venv .venv
+pip install -e ".[dev]"
+
+ruff check .   # linter y docstrings
+mypy           # tipos
+pytest         # tests
+```
+
+El CI de GitHub Actions corre estos mismos chequeos en cada PR y además pasa gitleaks por todo el historial, para que no se cuele ninguna credencial.
