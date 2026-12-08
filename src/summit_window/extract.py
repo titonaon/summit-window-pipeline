@@ -3,6 +3,7 @@
 from datetime import date
 from typing import Any
 
+import pandas as pd
 import requests
 
 URL_PRONOSTICO = "https://api.open-meteo.com/v1/forecast"
@@ -39,3 +40,11 @@ def consultar_pronostico(latitud: float, longitud: float, desde: date, hasta: da
     respuesta = requests.get(URL_PRONOSTICO, params=parametros, timeout=30)
     respuesta.raise_for_status()
     return respuesta.json()
+
+
+def tabla_horaria(pronostico: dict[str, Any], cerro: str) -> pd.DataFrame:
+    """Una fila por hora con las variables de clima del cerro."""
+    tabla = pd.DataFrame(pronostico["hourly"]).rename(columns={"time": "fecha_hora", **VARIABLES_HORARIAS})
+    tabla["fecha_hora"] = pd.to_datetime(tabla["fecha_hora"])
+    tabla.insert(0, "cerro", cerro)
+    return tabla
