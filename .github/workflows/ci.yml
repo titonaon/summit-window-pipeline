@@ -36,6 +36,5 @@ jobs:
           # gitleaks necesita el historial completo para revisar todos los commits, no solo el último
           fetch-depth: 0
 
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Buscar credenciales
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --verbose
