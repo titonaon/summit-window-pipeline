@@ -48,3 +48,15 @@ def tabla_horaria(pronostico: dict[str, Any], cerro: str) -> pd.DataFrame:
     tabla["fecha_hora"] = pd.to_datetime(tabla["fecha_hora"])
     tabla.insert(0, "cerro", cerro)
     return tabla
+
+
+def tabla_diaria(pronostico: dict[str, Any], cerro: str) -> pd.DataFrame:
+    """Una fila por día con amanecer, atardecer y horas de luz del cerro."""
+    tabla = pd.DataFrame(pronostico["daily"]).rename(columns={"time": "fecha", **VARIABLES_DIARIAS})
+    tabla["fecha"] = pd.to_datetime(tabla["fecha"]).dt.date
+    tabla["amanecer"] = pd.to_datetime(tabla["amanecer"])
+    tabla["atardecer"] = pd.to_datetime(tabla["atardecer"])
+    # La API devuelve la duración del día en segundos
+    tabla["horas_de_luz"] = (tabla["horas_de_luz"] / 3600).round(2)
+    tabla.insert(0, "cerro", cerro)
+    return tabla
