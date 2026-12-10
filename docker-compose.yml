@@ -16,5 +16,45 @@ services:
       interval: 5s
       retries: 10
 
+  airflow-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: ${AIRFLOW_DB_USER:?falta en el .env}
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD:?falta en el .env}
+    volumes:
+      - airflow-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d airflow"]
+      interval: 5s
+      retries: 10
+
+  airflow:
+    image: apache/airflow:3.4.0-python3.12
+    # standalone levanta en un solo contenedor el scheduler, la web y el procesador de DAGs
+    command: standalone
+    user: "${AIRFLOW_UID:-50000}:0"
+    env_file: .env
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER}:${AIRFLOW_DB_PASSWORD}@airflow-db/airflow
+      # Solo para uso local: entra a la web sin pedir usuario
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      PYTHONPATH: /opt/airflow/src
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./src:/opt/airflow/src
+      - ./data:/opt/airflow/data
+      - ./logs:/opt/airflow/logs
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+      postgres-datos:
+        condition: service_healthy
+
 volumes:
   datos:
+  airflow-db:
