@@ -24,9 +24,9 @@ Cómo voy a ir armando el proyecto. Voy por partes: cada parte tiene su rama y e
 - [x] gitleaks en el CI para no subir credenciales
 
 ### 3. Entorno con Docker
-- [ ] `docker-compose.yml` con Airflow y Postgres
-- [ ] Postgres auxiliar con la tabla de cerros (nombre, provincia, altura, coordenadas)
-- [ ] Probar que todo levanta con `docker compose up`
+- [x] `docker-compose.yml` con Airflow y Postgres
+- [x] Postgres auxiliar con la tabla de cerros (nombre, provincia, altura, coordenadas)
+- [x] Probar que todo levanta con `docker compose up`
 
 ### 4. Carga
 - [ ] Guardar cada extracción en Parquet (staging)
