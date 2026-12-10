@@ -84,7 +84,28 @@ Cada paso se hace en su propia rama y entra por Pull Request.
 
 ## Cómo correrlo
 
-Pendiente. Se completa cuando esté el Docker Compose.
+Hace falta Docker con Docker Compose.
+
+```
+cp .env.example .env      # completar las contraseñas
+docker compose up -d
+```
+
+Levanta tres contenedores:
+
+| Servicio | Qué es | Acceso desde la máquina |
+|---|---|---|
+| `airflow` | Airflow en modo standalone con `LocalExecutor` | http://localhost:8080 |
+| `airflow-db` | Postgres con los metadatos de Airflow | no se expone |
+| `postgres-datos` | Postgres con el catálogo de cerros y el warehouse de desarrollo | `localhost:5433` |
+
+La primera vez que arranca, `postgres-datos` crea la tabla `catalogo.cerros` con los cinco cerros iniciales. Ese script corre solo con el volumen vacío; para volver a crearla desde cero: `docker compose down -v`.
+
+Para revisar los cerros:
+
+```
+docker compose exec postgres-datos psql -U summit -d summit -c "SELECT * FROM catalogo.cerros"
+```
 
 ## Desarrollo
 
