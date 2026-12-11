@@ -6,7 +6,7 @@ La pregunta que busca responder es simple: **¿qué día conviene salir a cada c
 
 ## Estado
 
-En construcción. Ya están la extracción, el entorno con Docker, la carga en la capa raw, el DAG diario y el modelo con el índice de día apto. El plan de trabajo está más abajo.
+En construcción. Ya están la extracción, el entorno con Docker, la carga en la capa raw, el DAG diario, el modelo con el índice de día apto y los chequeos de calidad. El plan de trabajo está más abajo.
 
 ## Fuente de datos
 
@@ -81,7 +81,26 @@ Un semáforo según cuántos de estos cuatro criterios cumple el día:
 - **dudoso**: cumple tres.
 - **no apto**: cumple dos o menos. Un dato faltante cuenta como criterio no cumplido.
 
-La visibilidad se toma como promedio y no como mínimo porque casi todos los días tienen alguna hora de niebla, y con el mínimo ningún día salía apto. Los umbrales se pasan como parámetros al SQL, así se pueden cambiar sin tocar el script.
+La visibilidad se toma como promedio y no como mínimo porque casi todos los días tienen alguna hora de niebla, y con el mínimo ningún día salía apto.
+
+Los umbrales se cambian sin tocar código con la Airflow Variable `umbrales_indice`. Alcanza con poner los que cambian; el resto queda con su valor por defecto:
+
+```
+docker compose exec airflow airflow variables set umbrales_indice '{"rafaga_max": 40}'
+```
+
+Los nombres son `rafaga_max`, `nevada_max`, `visibilidad_min` (en metros) y `temperatura_min`. Si alguno está mal escrito, la tarea falla en lugar de ignorarlo. El cambio vale para las corridas siguientes; para aplicarlo a días ya procesados hay que hacer un backfill.
+
+## Calidad de datos
+
+Antes de cargar en raw, cada tabla pasa por `calidad.py`:
+
+- **Claves nulas**: ninguna fila puede venir sin cerro o sin fecha.
+- **Duplicados**: una sola fila por cerro y hora (o por cerro y día, en la tabla diaria).
+- **Rangos**: valores imposibles, como ráfagas negativas o más de 24 horas de luz. Los rangos son amplios a propósito: buscan errores, no días raros.
+- **Tabla vacía**: si la API no devolvió nada, no se carga.
+
+Si algo falla, la tarea corta antes de conectarse al warehouse, así que no se carga ninguna de las dos tablas. Un valor faltante suelto en una medición no frena la carga: queda un aviso en el log y el índice lo toma como criterio no cumplido.
 
 ## DAG
 
@@ -168,6 +187,21 @@ Para revisar los cerros:
 ```
 docker compose exec postgres-datos psql -U summit -d summit -c "SELECT * FROM catalogo.cerros"
 ```
+
+## Makefile
+
+Atajos para los comandos más usados (`make ayuda` los lista):
+
+| Comando | Qué hace |
+|---|---|
+| `make levantar` / `make bajar` | levanta o apaga los contenedores |
+| `make chequeos` | ruff, mypy y pytest |
+| `make tests-db` | pytest contra el Postgres de Docker |
+| `make backfill DESDE=2026-12-07 HASTA=2026-12-10` | reprocesa un rango de fechas |
+| `make mejores-dias` | consulta la vista de mejores días |
+| `make psql` | consola en el Postgres de datos |
+
+En Windows, `make` se instala con `choco install make` y los comandos se corren desde Git Bash.
 
 ## Desarrollo
 
