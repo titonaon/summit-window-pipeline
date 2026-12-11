@@ -25,6 +25,11 @@ jobs:
       WAREHOUSE_DB: summit
       WAREHOUSE_USER: summit
       WAREHOUSE_PASSWORD: summit
+      CATALOG_DB_HOST: localhost
+      CATALOG_DB_PORT: 5432
+      CATALOG_DB_NAME: summit
+      CATALOG_DB_USER: summit
+      CATALOG_DB_PASSWORD: summit
     steps:
       - uses: actions/checkout@v5
 
