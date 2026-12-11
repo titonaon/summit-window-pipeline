@@ -17,8 +17,9 @@ SELECT
     END,
     EXTRACT(DOW FROM fecha) IN (0, 6)
 FROM (
-    SELECT DISTINCT fecha
-    FROM raw_clima_diario
-    WHERE fecha BETWEEN %(desde)s AND %(hasta)s
+    -- Salen de los datos horarios, igual que los hechos, para que ningún hecho quede sin su fecha
+    SELECT DISTINCT CAST(fecha_hora AS DATE) AS fecha
+    FROM raw_clima_horario
+    WHERE CAST(fecha_hora AS DATE) BETWEEN %(desde)s AND %(hasta)s
 ) nuevas
 WHERE NOT EXISTS (SELECT 1 FROM dim_fecha d WHERE d.fecha = nuevas.fecha);
