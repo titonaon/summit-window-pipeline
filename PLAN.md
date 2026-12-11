@@ -34,10 +34,10 @@ Cómo voy a ir armando el proyecto. Voy por partes: cada parte tiene su rama y e
 - [x] Borrar la ventana antes de insertar, para poder correr dos veces el mismo día sin duplicar
 
 ### 5. DAG
-- [ ] DAG diario que lee los cerros, extrae, guarda en Parquet y carga en raw
-- [ ] Usar `data_interval_start` / `data_interval_end` para la ventana de cada corrida
-- [ ] Reintentos en las tareas
-- [ ] Probar un backfill de varios días
+- [x] DAG diario que lee los cerros, extrae, guarda en Parquet y carga en raw
+- [x] Usar `data_interval_start` / `data_interval_end` para la ventana de cada corrida
+- [x] Reintentos en las tareas
+- [x] Probar un backfill de varios días
 
 ### 6. Modelo
 - [ ] `dim_cerro` y `dim_fecha`
