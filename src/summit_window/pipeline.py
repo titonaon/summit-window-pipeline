@@ -9,7 +9,7 @@ import pandas as pd
 from summit_window.calidad import validar
 from summit_window.catalogo import Cerro, leer_catalogo
 from summit_window.extract import consultar_pronostico, tabla_diaria, tabla_horaria
-from summit_window.modelo import actualizar_dim_cerro, actualizar_ventana, crear_tablas_modelo
+from summit_window.modelo import UMBRALES, actualizar_dim_cerro, actualizar_ventana, crear_tablas_modelo
 from summit_window.staging import guardar_parquet
 from summit_window.warehouse import cargar_ventana, conectar_warehouse, crear_tablas_raw
 
@@ -57,12 +57,12 @@ def cargar_staging(rutas: dict[str, str], desde: date, hasta: date) -> dict[str,
         conexion.close()
 
 
-def modelar(desde: date, hasta: date) -> None:
+def modelar(desde: date, hasta: date, umbrales: dict[str, float] = UMBRALES) -> None:
     """Actualiza las dimensiones y recalcula los hechos de la ventana a partir de raw."""
     conexion = conectar_warehouse()
     try:
         crear_tablas_modelo(conexion)
         actualizar_dim_cerro(conexion, leer_catalogo())
-        actualizar_ventana(conexion, desde, hasta)
+        actualizar_ventana(conexion, desde, hasta, umbrales)
     finally:
         conexion.close()

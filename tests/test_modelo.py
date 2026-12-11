@@ -3,7 +3,13 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from summit_window.modelo import UMBRALES, actualizar_dim_cerro, actualizar_ventana, crear_tablas_modelo
+from summit_window.modelo import (
+    UMBRALES,
+    actualizar_dim_cerro,
+    actualizar_ventana,
+    combinar_umbrales,
+    crear_tablas_modelo,
+)
 from summit_window.warehouse import cargar_ventana
 
 VIERNES = date(2026, 12, 11)
@@ -112,3 +118,12 @@ def test_la_vista_muestra_solo_los_dias_aptos_y_dudosos(modelo):
     assert consultar(modelo, "SELECT cerro, dia_semana, indice FROM vw_mejores_dias") == [
         ("Champaquí", "viernes", "apto"),
     ]
+
+
+def test_combinar_umbrales_pisa_solo_los_que_cambian():
+    assert combinar_umbrales({"rafaga_max": 40}) == {**UMBRALES, "rafaga_max": 40}
+
+
+def test_combinar_umbrales_rechaza_nombres_mal_escritos():
+    with pytest.raises(ValueError, match="rafagas_max"):
+        combinar_umbrales({"rafagas_max": 40})

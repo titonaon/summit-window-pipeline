@@ -17,6 +17,15 @@ UMBRALES: dict[str, float] = {
 }
 
 
+def combinar_umbrales(cambios: dict[str, float]) -> dict[str, float]:
+    """Pisa los umbrales por defecto con `cambios`, rechazando nombres que no existen."""
+    # Sin este chequeo, un nombre mal escrito se ignoraría en silencio y quedaría el valor por defecto
+    desconocidos = set(cambios) - set(UMBRALES)
+    if desconocidos:
+        raise ValueError(f"Umbrales desconocidos: {', '.join(sorted(desconocidos))}")
+    return {**UMBRALES, **cambios}
+
+
 def leer_script(nombre: str) -> str:
     """Contenido de un script de `sql/modelo`."""
     return (CARPETA_SQL_MODELO / nombre).read_text(encoding="utf-8")
