@@ -6,7 +6,7 @@ La pregunta que busca responder es simple: **¿qué día conviene salir a cada c
 
 ## Estado
 
-En construcción. Ya están la extracción, el entorno con Docker, la carga en la capa raw y el DAG diario. El plan de trabajo está más abajo.
+En construcción. Ya están la extracción, el entorno con Docker, la carga en la capa raw, el DAG diario y el modelo con el índice de día apto. El plan de trabajo está más abajo.
 
 ## Fuente de datos
 
@@ -53,24 +53,48 @@ Todo corre con Docker Compose y lo orquesta un DAG de Airflow que se ejecuta una
 - **Staging en Parquet.** Cada extracción se guarda en `data/staging/<tabla>/<desde>_<hasta>.parquet` antes de cargarla. Si la carga falla, los datos ya bajados no se pierden, y reprocesar una ventana pisa su archivo.
 - **Parámetros del índice en Airflow Variables** (por ejemplo, la ráfaga máxima aceptable), para ajustarlos sin tocar código.
 
-## Modelo de datos (borrador)
+## Modelo de datos
 
-- `dim_cerro`: un registro por cerro, sale del catálogo.
-- `dim_fecha`: un registro por día.
-- `fact_condiciones_diarias`: un registro por cerro y día, con las métricas resumidas (ráfaga máxima, nevada total, visibilidad mínima, horas de luz) y el índice de aptitud.
-- `vw_mejores_dias`: vista de consumo con los días aptos de cada cerro.
+Esquema estrella armado en SQL a partir de la capa raw (`sql/modelo/`):
+
+| Tabla | Granularidad | De dónde sale |
+|---|---|---|
+| `dim_cerro` | un registro por cerro | copia del catálogo, que hace Python porque el catálogo vive en otra base |
+| `dim_fecha` | un registro por día | fechas de los datos horarios, con día de la semana y fin de semana |
+| `fact_condiciones_diarias` | un registro por cerro y día | resumen de las 24 horas: temperatura mínima y máxima, viento promedio, ráfaga máxima, nevada total, visibilidad promedio, isoterma 0 mínima y horas de luz, más el índice |
+| `vw_mejores_dias` | vista | los días aptos y dudosos de cada cerro, con nombre, provincia y día de la semana |
+
+Para cada ventana, `dim_fecha` solo suma fechas nuevas, y los hechos de esas fechas se borran y se recalculan. Así se puede reprocesar un día sin duplicar nada.
+
+### Índice de día apto
+
+Un semáforo según cuántos de estos cuatro criterios cumple el día:
+
+| Criterio | Umbral |
+|---|---|
+| Ráfaga máxima | hasta 60 km/h |
+| Nevada total | hasta 2 cm |
+| Visibilidad promedio | desde 5 km |
+| Temperatura mínima | desde -15 °C |
+
+- **apto**: cumple los cuatro.
+- **dudoso**: cumple tres.
+- **no apto**: cumple dos o menos. Un dato faltante cuenta como criterio no cumplido.
+
+La visibilidad se toma como promedio y no como mínimo porque casi todos los días tienen alguna hora de niebla, y con el mínimo ningún día salía apto. Los umbrales se pasan como parámetros al SQL, así se pueden cambiar sin tocar el script.
 
 ## DAG
 
-`dags/clima_cerros.py` corre todos los días a las 3 de la mañana (hora argentina) y tiene tres tareas:
+`dags/clima_cerros.py` corre todos los días a las 3 de la mañana (hora argentina) y tiene cuatro tareas:
 
 ```
-leer_cerros -> extraer -> cargar
+leer_cerros -> extraer -> cargar -> modelar_ventana
 ```
 
 1. **leer_cerros**: trae del catálogo los cerros activos.
 2. **extraer**: consulta Open-Meteo para cada cerro y deja las tablas horaria y diaria en Parquet.
 3. **cargar**: lee esos Parquet y los carga en la capa raw.
+4. **modelar_ventana**: actualiza las dimensiones y recalcula los hechos del día.
 
 Cada corrida procesa el día de su intervalo de datos (`data_interval_start` / `data_interval_end`): la del 11 a las 3 procesa el 10. Así, una re-ejecución o un backfill vuelven a pedir siempre el mismo día, y como la carga borra antes de insertar, no se duplica nada.
 

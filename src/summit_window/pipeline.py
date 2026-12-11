@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from summit_window.catalogo import Cerro
+from summit_window.catalogo import Cerro, leer_catalogo
 from summit_window.extract import consultar_pronostico, tabla_diaria, tabla_horaria
+from summit_window.modelo import actualizar_dim_cerro, actualizar_ventana, crear_tablas_modelo
 from summit_window.staging import guardar_parquet
 from summit_window.warehouse import cargar_ventana, conectar_warehouse, crear_tablas_raw
 
@@ -48,5 +49,16 @@ def cargar_staging(rutas: dict[str, str], desde: date, hasta: date) -> dict[str,
             )
             logger.info("%s: %d filas cargadas", destino, filas[destino])
         return filas
+    finally:
+        conexion.close()
+
+
+def modelar(desde: date, hasta: date) -> None:
+    """Actualiza las dimensiones y recalcula los hechos de la ventana a partir de raw."""
+    conexion = conectar_warehouse()
+    try:
+        crear_tablas_modelo(conexion)
+        actualizar_dim_cerro(conexion, leer_catalogo())
+        actualizar_ventana(conexion, desde, hasta)
     finally:
         conexion.close()
