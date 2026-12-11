@@ -46,9 +46,9 @@ Cómo voy a ir armando el proyecto. Voy por partes: cada parte tiene su rama y e
 - [x] Vista `vw_mejores_dias`
 
 ### 7. Calidad y configuración
-- [ ] Checks de nulos, rangos y duplicados antes de cargar
-- [ ] Umbrales del índice en Airflow Variables
-- [ ] Makefile con los comandos más usados
+- [x] Checks de nulos, rangos y duplicados antes de cargar
+- [x] Umbrales del índice en Airflow Variables
+- [x] Makefile con los comandos más usados
 
 ### 8. Redshift
 - [ ] Conectar al cluster de Redshift asignado
