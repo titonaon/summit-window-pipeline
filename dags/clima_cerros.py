@@ -5,10 +5,11 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pendulum
-from airflow.sdk import dag, task
+from airflow.sdk import Variable, dag, task
 from airflow.timetables.interval import CronDataIntervalTimetable
 
 from summit_window.catalogo import Cerro, leer_cerros_activos
+from summit_window.modelo import combinar_umbrales
 from summit_window.pipeline import cargar_staging, extraer_a_staging, modelar
 
 ZONA = "America/Argentina/Buenos_Aires"
@@ -55,7 +56,9 @@ def clima_cerros() -> None:
     @task
     def modelar_ventana(data_interval_start: datetime, data_interval_end: datetime) -> None:
         desde, hasta = ventana(data_interval_start, data_interval_end)
-        modelar(desde, hasta)
+        # Se lee dentro de la tarea y no al definir el DAG, para no consultar la base cada vez que se parsea
+        cambios = Variable.get("umbrales_indice", default={}, deserialize_json=True)
+        modelar(desde, hasta, combinar_umbrales(cambios))
 
     cargar(extraer(leer_cerros())) >> modelar_ventana()
 
