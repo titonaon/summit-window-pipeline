@@ -29,9 +29,9 @@ Cómo voy a ir armando el proyecto. Voy por partes: cada parte tiene su rama y e
 - [x] Probar que todo levanta con `docker compose up`
 
 ### 4. Carga
-- [ ] Guardar cada extracción en Parquet (staging)
-- [ ] Cargar los datos crudos en la capa raw del warehouse
-- [ ] Borrar la ventana antes de insertar, para poder correr dos veces el mismo día sin duplicar
+- [x] Guardar cada extracción en Parquet (staging)
+- [x] Cargar los datos crudos en la capa raw del warehouse
+- [x] Borrar la ventana antes de insertar, para poder correr dos veces el mismo día sin duplicar
 
 ### 5. DAG
 - [ ] DAG diario que lee los cerros, extrae, guarda en Parquet y carga en raw
@@ -51,7 +51,7 @@ Cómo voy a ir armando el proyecto. Voy por partes: cada parte tiene su rama y e
 - [ ] Makefile con los comandos más usados
 
 ### 8. Redshift
-- [ ] Crear el warehouse en Redshift Serverless
+- [ ] Conectar al cluster de Redshift asignado
 - [ ] Apuntar el pipeline desde el `.env`
 - [ ] Correr el DAG de punta a punta
 
