@@ -3,7 +3,11 @@
 import os
 from typing import TypedDict
 
+import pandas as pd
 import psycopg2
+from psycopg2.extensions import connection
+
+COLUMNAS_CATALOGO = ["id_cerro", "nombre", "provincia", "altura_m", "latitud", "longitud", "activo"]
 
 
 class Cerro(TypedDict):
@@ -14,15 +18,20 @@ class Cerro(TypedDict):
     longitud: float
 
 
-def leer_cerros_activos() -> list[Cerro]:
-    """Devuelve los cerros marcados como activos en `catalogo.cerros`."""
-    conexion = psycopg2.connect(
+def conectar_catalogo() -> connection:
+    """Abre una conexión al Postgres auxiliar con los datos del .env."""
+    return psycopg2.connect(
         host=os.environ["CATALOG_DB_HOST"],
         port=os.environ["CATALOG_DB_PORT"],
         dbname=os.environ["CATALOG_DB_NAME"],
         user=os.environ["CATALOG_DB_USER"],
         password=os.environ["CATALOG_DB_PASSWORD"],
     )
+
+
+def leer_cerros_activos() -> list[Cerro]:
+    """Devuelve los cerros marcados como activos en `catalogo.cerros`."""
+    conexion = conectar_catalogo()
     try:
         with conexion.cursor() as cursor:
             cursor.execute(
@@ -33,5 +42,17 @@ def leer_cerros_activos() -> list[Cerro]:
                 Cerro(nombre=nombre, latitud=float(latitud), longitud=float(longitud))
                 for nombre, latitud, longitud in cursor.fetchall()
             ]
+    finally:
+        conexion.close()
+
+
+def leer_catalogo() -> pd.DataFrame:
+    """Todo el catálogo, activos o no, para armar la dimensión de cerros."""
+    conexion = conectar_catalogo()
+    try:
+        with conexion.cursor() as cursor:
+            cursor.execute(f"SELECT {', '.join(COLUMNAS_CATALOGO)} FROM catalogo.cerros ORDER BY id_cerro")
+            catalogo = pd.DataFrame(cursor.fetchall(), columns=COLUMNAS_CATALOGO)
+        return catalogo.astype({"latitud": float, "longitud": float})
     finally:
         conexion.close()
