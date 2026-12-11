@@ -6,7 +6,7 @@ La pregunta que busca responder es simple: **¿qué día conviene salir a cada c
 
 ## Estado
 
-En construcción. Ya están la extracción, el entorno con Docker y la carga en la capa raw. El plan de trabajo está más abajo.
+En construcción. Ya están la extracción, el entorno con Docker, la carga en la capa raw y el DAG diario. El plan de trabajo está más abajo.
 
 ## Fuente de datos
 
@@ -59,6 +59,33 @@ Todo corre con Docker Compose y lo orquesta un DAG de Airflow que se ejecuta una
 - `dim_fecha`: un registro por día.
 - `fact_condiciones_diarias`: un registro por cerro y día, con las métricas resumidas (ráfaga máxima, nevada total, visibilidad mínima, horas de luz) y el índice de aptitud.
 - `vw_mejores_dias`: vista de consumo con los días aptos de cada cerro.
+
+## DAG
+
+`dags/clima_cerros.py` corre todos los días a las 3 de la mañana (hora argentina) y tiene tres tareas:
+
+```
+leer_cerros -> extraer -> cargar
+```
+
+1. **leer_cerros**: trae del catálogo los cerros activos.
+2. **extraer**: consulta Open-Meteo para cada cerro y deja las tablas horaria y diaria en Parquet.
+3. **cargar**: lee esos Parquet y los carga en la capa raw.
+
+Cada corrida procesa el día de su intervalo de datos (`data_interval_start` / `data_interval_end`): la del 11 a las 3 procesa el 10. Así, una re-ejecución o un backfill vuelven a pedir siempre el mismo día, y como la carga borra antes de insertar, no se duplica nada.
+
+Las tareas se reintentan dos veces, con cinco minutos de espera. Aparte, la consulta a la API reintenta sola los errores pasajeros.
+
+La lógica vive en `src/summit_window/pipeline.py` y el DAG solo la llama, así se puede testear sin Airflow.
+
+### Backfill
+
+```
+docker compose exec airflow airflow backfill create --dag-id clima_cerros \
+    --from-date 2026-12-07 --to-date 2026-12-10 --reprocess-behavior completed
+```
+
+Las fechas se refieren a cuándo le toca correr a cada corrida, así que este ejemplo procesa del 7 al 9. Con `--reprocess-behavior completed` también vuelve a correr los días que ya estaban hechos.
 
 ## Capa raw
 
@@ -129,12 +156,12 @@ mypy           # tipos
 pytest         # tests
 ```
 
-Los tests de carga necesitan un Postgres y se saltean si no encuentran las variables `WAREHOUSE_*`. Para correrlos contra el de Docker hay que cargar el `.env` y apuntar al puerto expuesto:
+Los tests de carga y del catálogo necesitan un Postgres y se saltean si no encuentran las variables `WAREHOUSE_*` y `CATALOG_DB_*`. Para correrlos contra el de Docker hay que cargar el `.env` y apuntar al puerto expuesto:
 
 ```
 docker compose up -d postgres-datos
 set -a; . ./.env; set +a
-WAREHOUSE_HOST=localhost WAREHOUSE_PORT=5433 pytest
+WAREHOUSE_HOST=localhost WAREHOUSE_PORT=5433 CATALOG_DB_HOST=localhost CATALOG_DB_PORT=5433 pytest
 ```
 
 Trabajan en un schema propio (`pruebas_carga`) que borran al terminar.
