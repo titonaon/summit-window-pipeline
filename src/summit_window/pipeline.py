@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from summit_window.calidad import validar
 from summit_window.catalogo import Cerro, leer_catalogo
 from summit_window.extract import consultar_pronostico, tabla_diaria, tabla_horaria
 from summit_window.modelo import actualizar_dim_cerro, actualizar_ventana, crear_tablas_modelo
@@ -37,16 +38,19 @@ def extraer_a_staging(cerros: list[Cerro], desde: date, hasta: date, carpeta: Pa
 
 
 def cargar_staging(rutas: dict[str, str], desde: date, hasta: date) -> dict[str, int]:
-    """Lee los Parquet de la ventana y los carga en las tablas raw."""
+    """Lee los Parquet de la ventana, los valida y los carga en las tablas raw."""
+    tablas = {nombre: pd.read_parquet(ruta) for nombre, ruta in rutas.items()}
+    # Valido todo antes de conectarme, así una tabla con problemas no deja la otra cargada a medias
+    for nombre, tabla in tablas.items():
+        validar(tabla, nombre)
+
     conexion = conectar_warehouse()
     try:
         crear_tablas_raw(conexion)
         filas = {}
-        for nombre, ruta in rutas.items():
+        for nombre, tabla in tablas.items():
             destino, columna_fecha = DESTINOS[nombre]
-            filas[destino] = cargar_ventana(
-                conexion, pd.read_parquet(ruta), destino, columna_fecha, desde, hasta
-            )
+            filas[destino] = cargar_ventana(conexion, tabla, destino, columna_fecha, desde, hasta)
             logger.info("%s: %d filas cargadas", destino, filas[destino])
         return filas
     finally:
