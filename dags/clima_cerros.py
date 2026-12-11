@@ -1,4 +1,4 @@
-"""DAG diario que baja el clima de cada cerro y lo carga en la capa raw."""
+"""DAG diario que baja el clima de cada cerro, lo carga en raw y actualiza el modelo."""
 
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -9,7 +9,7 @@ from airflow.sdk import dag, task
 from airflow.timetables.interval import CronDataIntervalTimetable
 
 from summit_window.catalogo import Cerro, leer_cerros_activos
-from summit_window.pipeline import cargar_staging, extraer_a_staging
+from summit_window.pipeline import cargar_staging, extraer_a_staging, modelar
 
 ZONA = "America/Argentina/Buenos_Aires"
 CARPETA_STAGING = Path(__file__).resolve().parents[1] / "data" / "staging"
@@ -32,7 +32,7 @@ def ventana(inicio: datetime, fin: datetime) -> tuple[date, date]:
     tags=["clima"],
 )
 def clima_cerros() -> None:
-    """Catálogo de cerros, extracción a Parquet y carga en raw para el día del intervalo."""
+    """Catálogo de cerros, extracción a Parquet, carga en raw y modelo para el día del intervalo."""
 
     @task
     def leer_cerros() -> list[Cerro]:
@@ -52,7 +52,12 @@ def clima_cerros() -> None:
         desde, hasta = ventana(data_interval_start, data_interval_end)
         return cargar_staging(rutas, desde, hasta)
 
-    cargar(extraer(leer_cerros()))
+    @task
+    def modelar_ventana(data_interval_start: datetime, data_interval_end: datetime) -> None:
+        desde, hasta = ventana(data_interval_start, data_interval_end)
+        modelar(desde, hasta)
+
+    cargar(extraer(leer_cerros())) >> modelar_ventana()
 
 
 clima_cerros()
