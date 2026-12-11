@@ -8,6 +8,23 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    # Postgres descartable para los tests de carga; solo existe mientras corre el job
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: summit
+          POSTGRES_USER: summit
+          POSTGRES_PASSWORD: summit
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      WAREHOUSE_HOST: localhost
+      WAREHOUSE_PORT: 5432
+      WAREHOUSE_DB: summit
+      WAREHOUSE_USER: summit
+      WAREHOUSE_PASSWORD: summit
     steps:
       - uses: actions/checkout@v5
 
