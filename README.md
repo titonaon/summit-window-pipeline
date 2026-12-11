@@ -6,7 +6,7 @@ La pregunta que busca responder es simple: **¿qué día conviene salir a cada c
 
 ## Estado
 
-En construcción. Por ahora el repo tiene solo la estructura base y las decisiones de diseño. El plan de trabajo está más abajo.
+En construcción. Ya están la extracción, el entorno con Docker y la carga en la capa raw. El plan de trabajo está más abajo.
 
 ## Fuente de datos
 
@@ -44,11 +44,13 @@ Todo corre con Docker Compose y lo orquesta un DAG de Airflow que se ejecuta una
 ## Decisiones de diseño
 
 - **pandas para las transformaciones.** El volumen es chico (unos pocos cerros por 24 horas por día), así que no hace falta nada más pesado.
-- **Warehouse:** Redshift Serverless como destino final. Para desarrollar se usa un Postgres local en Docker, porque el SQL es casi el mismo y no tiene costo. El destino se cambia desde el `.env`.
+- **Warehouse:** un cluster de Redshift como destino final. Para desarrollar se usa un Postgres local en Docker, porque el SQL es casi el mismo y no tiene costo. El destino y el schema se cambian desde el `.env`.
+- **Un solo schema.** En Redshift el pipeline trabaja dentro de un único schema, así que las capas se distinguen por prefijo en el nombre de la tabla (`raw_...`) en lugar de usar un schema por capa. El SQL no menciona el schema: se fija al conectarse con `search_path`.
 - **Postgres auxiliar** con el catálogo de cerros (nombre, provincia, altura y coordenadas). El pipeline lo lee para saber qué consultar.
 - **Airflow 3** con `CronDataIntervalTimetable`. Cada corrida procesa el día anterior completo usando `data_interval_start` y `data_interval_end`, nunca la fecha actual.
 - **Idempotencia:** antes de cargar una ventana se borran los datos de esa misma ventana. Correr dos veces el mismo día no duplica filas.
 - **Transformaciones en SQL** dentro del warehouse, separadas en capas: raw, modelo y consumo.
+- **Staging en Parquet.** Cada extracción se guarda en `data/staging/<tabla>/<desde>_<hasta>.parquet` antes de cargarla. Si la carga falla, los datos ya bajados no se pierden, y reprocesar una ventana pisa su archivo.
 - **Parámetros del índice en Airflow Variables** (por ejemplo, la ráfaga máxima aceptable), para ajustarlos sin tocar código.
 
 ## Modelo de datos (borrador)
@@ -57,6 +59,15 @@ Todo corre con Docker Compose y lo orquesta un DAG de Airflow que se ejecuta una
 - `dim_fecha`: un registro por día.
 - `fact_condiciones_diarias`: un registro por cerro y día, con las métricas resumidas (ráfaga máxima, nevada total, visibilidad mínima, horas de luz) y el índice de aptitud.
 - `vw_mejores_dias`: vista de consumo con los días aptos de cada cerro.
+
+## Capa raw
+
+Dos tablas con los datos tal como llegan de la API, más la columna `cargado_en` con la hora de carga (UTC):
+
+- `raw_clima_horario`: una fila por cerro y hora.
+- `raw_clima_diario`: una fila por cerro y día.
+
+Las crea `sql/raw/01_tablas_raw.sql`. La carga de una ventana borra primero las filas de esos cerros entre esas fechas y después inserta, todo en una misma transacción. Así, correr dos veces el mismo día deja los mismos datos, y si algo falla a la mitad no queda nada a medio cargar.
 
 ## Estructura del repo
 
@@ -118,4 +129,14 @@ mypy           # tipos
 pytest         # tests
 ```
 
-El CI de GitHub Actions corre estos mismos chequeos en cada PR y además pasa gitleaks por todo el historial, para que no se cuele ninguna credencial.
+Los tests de carga necesitan un Postgres y se saltean si no encuentran las variables `WAREHOUSE_*`. Para correrlos contra el de Docker hay que cargar el `.env` y apuntar al puerto expuesto:
+
+```
+docker compose up -d postgres-datos
+set -a; . ./.env; set +a
+WAREHOUSE_HOST=localhost WAREHOUSE_PORT=5433 pytest
+```
+
+Trabajan en un schema propio (`pruebas_carga`) que borran al terminar.
+
+El CI de GitHub Actions corre estos mismos chequeos en cada PR (con un Postgres descartable para los tests de carga) y además pasa gitleaks por todo el historial, para que no se cuele ninguna credencial.
