@@ -40,10 +40,10 @@ Cómo voy a ir armando el proyecto. Voy por partes: cada parte tiene su rama y e
 - [x] Probar un backfill de varios días
 
 ### 6. Modelo
-- [ ] `dim_cerro` y `dim_fecha`
-- [ ] `fact_condiciones_diarias`: un registro por cerro y día, con las métricas del día
-- [ ] Índice de día apto para trekking
-- [ ] Vista `vw_mejores_dias`
+- [x] `dim_cerro` y `dim_fecha`
+- [x] `fact_condiciones_diarias`: un registro por cerro y día, con las métricas del día
+- [x] Índice de día apto para trekking
+- [x] Vista `vw_mejores_dias`
 
 ### 7. Calidad y configuración
 - [ ] Checks de nulos, rangos y duplicados antes de cargar
