@@ -47,6 +47,7 @@ services:
     volumes:
       - ./dags:/opt/airflow/dags
       - ./src:/opt/airflow/src
+      - ./sql:/opt/airflow/sql:ro
       - ./data:/opt/airflow/data
       - ./logs:/opt/airflow/logs
     depends_on:
