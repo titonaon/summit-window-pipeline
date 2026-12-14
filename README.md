@@ -165,19 +165,37 @@ Makefile                                   atajos para los comandos más usados
 data/                                      Parquet de staging (no se versiona)
 ```
 
-## Plan de trabajo
+## Qué incluye
 
-Cada paso se hace en su propia rama y entra por Pull Request.
+| Qué | Dónde |
+|---|---|
+| Esquema estrella con granularidad definida (cerro y día) | `sql/modelo/`, sección [Modelo de datos](#modelo-de-datos) |
+| ELT en capas: raw tal como llega, después modelo y consumo | `sql/raw/`, `sql/modelo/` |
+| Postgres auxiliar con el catálogo de cerros que lee el pipeline | `sql/catalogo/`, `catalogo.py` |
+| Vista de consumo con los mejores días | `vw_mejores_dias` en `sql/modelo/01_tablas_modelo.sql` |
+| Checks de calidad propios que frenan la carga | `calidad.py`, sección [Calidad de datos](#calidad-de-datos) |
+| Umbrales del índice en una Airflow Variable | `umbrales_indice`, leída en `dags/clima_cerros.py` |
+| Decorador propio de reintentos | `retry.py`, usado en `extract.py` |
+| Docstrings en todo `src/`, chequeados por ruff | regla `D` en `pyproject.toml` |
+| Tipado chequeado con mypy en modo estricto | `pyproject.toml`, CI |
+| Linter en el CI | ruff en `.github/workflows/ci.yml` |
+| Búsqueda de credenciales en todo el historial | gitleaks en `.github/workflows/ci.yml` |
+| Makefile | `Makefile`, sección [Makefile](#makefile) |
+| Un Pull Request por parte, con descripción y CI en verde | sección [Cómo se construyó](#cómo-se-construyó) |
 
-1. Extracción: consultar Open-Meteo y llevar la respuesta a un DataFrame.
-2. Tests unitarios y CI con GitHub Actions (tests y linter).
-3. Docker Compose con Airflow, Postgres de desarrollo y Postgres auxiliar.
-4. Carga: Parquet en staging y capa raw en el warehouse.
-5. DAG incremental e idempotente.
-6. Modelo en SQL: dimensiones, hechos y vista de consumo.
-7. Checks de calidad (nulos, rangos y duplicados).
-8. Conexión a Redshift y prueba de punta a punta.
-9. Revisión final del README y video de defensa.
+## Cómo se construyó
+
+Cada parte se hizo en su propia rama y entró a `main` por Pull Request, con el CI en verde:
+
+1. Extracción de Open-Meteo a DataFrames (#1).
+2. Tests y CI con GitHub Actions (#2).
+3. Entorno con Docker Compose (#3).
+4. Carga: staging en Parquet y capa raw (#4).
+5. DAG diario incremental e idempotente (#5).
+6. Modelo estrella e índice de día apto (#6).
+7. Calidad de datos, umbrales configurables y Makefile (#7).
+8. Conexión a Redshift y prueba de punta a punta (#8).
+9. Cierre de la documentación (#9).
 
 ## Cómo correrlo
 
