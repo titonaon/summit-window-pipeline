@@ -4,9 +4,9 @@ Pipeline de datos que todos los días junta el pronóstico de clima de montaña 
 
 La pregunta que busca responder es simple: **¿qué día conviene salir a cada cerro?**
 
-## Estado
+## Demo
 
-En construcción. Ya están la extracción, el entorno con Docker, la carga en la capa raw, el DAG diario, el modelo con el índice de día apto, los chequeos de calidad y la conexión a Redshift. El plan de trabajo está más abajo.
+Video recorriendo el proyecto, con una corrida del DAG de punta a punta contra Redshift: *link pendiente*.
 
 ## Fuente de datos
 
