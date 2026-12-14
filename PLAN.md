@@ -56,6 +56,6 @@ Cómo voy a ir armando el proyecto. Voy por partes: cada parte tiene su rama y e
 - [x] Correr el DAG de punta a punta
 
 ### 9. Cierre
-- [ ] Completar el README con cómo correrlo y las decisiones tomadas
-- [ ] Revisar que todo funcione desde un clone limpio
+- [x] Completar el README con cómo correrlo y las decisiones tomadas
+- [x] Revisar que todo funcione desde un clone limpio
 - [ ] Grabar la demo y sumar el link al README
