@@ -142,11 +142,27 @@ Las crea `sql/raw/01_tablas_raw.sql`. La carga de una ventana borra primero las 
 ## Estructura del repo
 
 ```
-dags/                 DAG de Airflow
-src/summit_window/    código de extracción y transformación
-sql/                  scripts de creación de tablas y modelo
-tests/                tests unitarios
-data/                 salida local de Parquet (no se versiona)
+dags/clima_cerros.py                       DAG diario: define las tareas y la ventana de cada corrida
+src/summit_window/
+    extract.py                             consulta a Open-Meteo y armado de las tablas horaria y diaria
+    retry.py                               decorador que reintenta los errores pasajeros de la API
+    catalogo.py                            lectura de los cerros desde el Postgres auxiliar
+    staging.py                             guardado de cada extracción en Parquet
+    calidad.py                             chequeos de nulos, duplicados y rangos antes de cargar
+    warehouse.py                           conexión al warehouse y carga idempotente de la capa raw
+    modelo.py                              dimensiones, hechos y umbrales del índice
+    pipeline.py                            los pasos que llama el DAG, sin depender de Airflow
+sql/catalogo/01_cerros.sql                 tabla de cerros del Postgres auxiliar, con los cinco iniciales
+sql/raw/01_tablas_raw.sql                  tablas de la capa raw
+sql/modelo/01_tablas_modelo.sql            dimensiones, tabla de hechos y vista de consumo
+sql/modelo/02_dim_fecha.sql                suma a dim_fecha las fechas nuevas de la ventana
+sql/modelo/03_fact_condiciones_diarias.sql recalcula los hechos y el índice de la ventana
+tests/                                     un archivo de tests por módulo de src/
+.github/workflows/ci.yml                   CI: ruff, mypy, pytest y gitleaks
+docker-compose.yml                         Airflow, su base y el Postgres de datos
+Makefile                                   atajos para los comandos más usados
+.env.example                               variables a completar (el .env real no se versiona)
+data/                                      Parquet de staging (no se versiona)
 ```
 
 ## Plan de trabajo
