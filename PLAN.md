@@ -51,9 +51,9 @@ Cómo voy a ir armando el proyecto. Voy por partes: cada parte tiene su rama y e
 - [x] Makefile con los comandos más usados
 
 ### 8. Redshift
-- [ ] Conectar al cluster de Redshift asignado
-- [ ] Apuntar el pipeline desde el `.env`
-- [ ] Correr el DAG de punta a punta
+- [x] Conectar al cluster de Redshift asignado
+- [x] Apuntar el pipeline desde el `.env`
+- [x] Correr el DAG de punta a punta
 
 ### 9. Cierre
 - [ ] Completar el README con cómo correrlo y las decisiones tomadas
