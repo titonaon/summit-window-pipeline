@@ -206,6 +206,15 @@ cp .env.example .env      # completar las contraseñas
 docker compose up -d
 ```
 
+En Linux, antes de levantar, crear la carpeta de logs y poner tu usuario en `AIRFLOW_UID`, como pide la documentación de Airflow para Docker:
+
+```
+mkdir -p logs
+echo "AIRFLOW_UID=$(id -u)" >> .env
+```
+
+El DAG arranca activo: apenas Airflow lo carga, procesa el día anterior. Para procesar otros días, ver [Backfill](#backfill).
+
 Levanta tres contenedores:
 
 | Servicio | Qué es | Acceso desde la máquina |
