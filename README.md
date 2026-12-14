@@ -6,7 +6,7 @@ La pregunta que busca responder es simple: **¿qué día conviene salir a cada c
 
 ## Estado
 
-En construcción. Ya están la extracción, el entorno con Docker, la carga en la capa raw, el DAG diario, el modelo con el índice de día apto y los chequeos de calidad. El plan de trabajo está más abajo.
+En construcción. Ya están la extracción, el entorno con Docker, la carga en la capa raw, el DAG diario, el modelo con el índice de día apto, los chequeos de calidad y la conexión a Redshift. El plan de trabajo está más abajo.
 
 ## Fuente de datos
 
@@ -188,6 +188,18 @@ Para revisar los cerros:
 docker compose exec postgres-datos psql -U summit -d summit -c "SELECT * FROM catalogo.cerros"
 ```
 
+### Apuntar a Redshift
+
+El warehouse se elige con las variables `WAREHOUSE_*` del `.env`. Para usar Redshift alcanza con reemplazar ese bloque por el comentado en `.env.example` (host del cluster, puerto 5439, base, usuario, contraseña y schema) y recrear los contenedores con `docker compose up -d`, para que Airflow tome el `.env` nuevo.
+
+El catálogo de cerros sigue en `postgres-datos`: las variables `CATALOG_DB_*` no cambian. Con eso el DAG lee los cerros del Postgres local y carga raw, dimensiones, hechos y vista en el schema de Redshift. Las tablas se crean solas en la primera corrida.
+
+Para comprobar la conexión antes de correr el DAG:
+
+```
+make probar-warehouse
+```
+
 ## Makefile
 
 Atajos para los comandos más usados (`make ayuda` los lista):
@@ -196,10 +208,11 @@ Atajos para los comandos más usados (`make ayuda` los lista):
 |---|---|
 | `make levantar` / `make bajar` | levanta o apaga los contenedores |
 | `make chequeos` | ruff, mypy y pytest |
-| `make tests-db` | pytest contra el Postgres de Docker |
+| `make tests-db` | pytest contra el Postgres de Docker, aunque el warehouse sea Redshift |
+| `make probar-warehouse` | muestra la base y el schema del warehouse configurado |
 | `make backfill DESDE=2026-12-07 HASTA=2026-12-10` | reprocesa un rango de fechas |
-| `make mejores-dias` | consulta la vista de mejores días |
-| `make psql` | consola en el Postgres de datos |
+| `make mejores-dias` | consulta la vista de mejores días en el warehouse configurado |
+| `make psql` | consola en el Postgres local |
 
 En Windows, `make` se instala con `choco install make` y los comandos se corren desde Git Bash.
 
@@ -214,14 +227,13 @@ mypy           # tipos
 pytest         # tests
 ```
 
-Los tests de carga y del catálogo necesitan un Postgres y se saltean si no encuentran las variables `WAREHOUSE_*` y `CATALOG_DB_*`. Para correrlos contra el de Docker hay que cargar el `.env` y apuntar al puerto expuesto:
+Los tests de carga y del catálogo necesitan un Postgres y se saltean si no encuentran las variables `WAREHOUSE_*` y `CATALOG_DB_*`. Para correrlos contra el de Docker:
 
 ```
 docker compose up -d postgres-datos
-set -a; . ./.env; set +a
-WAREHOUSE_HOST=localhost WAREHOUSE_PORT=5433 CATALOG_DB_HOST=localhost CATALOG_DB_PORT=5433 pytest
+make tests-db
 ```
 
-Trabajan en un schema propio (`pruebas_carga`) que borran al terminar.
+Trabajan en un schema propio (`pruebas_carga`) que borran al terminar. Por eso `make tests-db` los apunta siempre al Postgres local con el usuario del catálogo, aunque el `.env` tenga Redshift como warehouse: en Redshift no hay permiso para crear schemas.
 
 El CI de GitHub Actions corre estos mismos chequeos en cada PR (con un Postgres descartable para los tests de carga) y además pasa gitleaks por todo el historial, para que no se cuele ninguna credencial.
