@@ -4,9 +4,9 @@ Pipeline de datos que todos los días junta el pronóstico de clima de montaña 
 
 La pregunta que busca responder es simple: **¿qué día conviene salir a cada cerro?**
 
-## Estado
+## Demo
 
-En construcción. Ya están la extracción, el entorno con Docker, la carga en la capa raw, el DAG diario, el modelo con el índice de día apto, los chequeos de calidad y la conexión a Redshift. El plan de trabajo está más abajo.
+Video recorriendo el proyecto, con una corrida del DAG de punta a punta contra Redshift: *link pendiente*.
 
 ## Fuente de datos
 
@@ -142,26 +142,60 @@ Las crea `sql/raw/01_tablas_raw.sql`. La carga de una ventana borra primero las 
 ## Estructura del repo
 
 ```
-dags/                 DAG de Airflow
-src/summit_window/    código de extracción y transformación
-sql/                  scripts de creación de tablas y modelo
-tests/                tests unitarios
-data/                 salida local de Parquet (no se versiona)
+dags/clima_cerros.py                       DAG diario: define las tareas y la ventana de cada corrida
+src/summit_window/
+    extract.py                             consulta a Open-Meteo y armado de las tablas horaria y diaria
+    retry.py                               decorador que reintenta los errores pasajeros de la API
+    catalogo.py                            lectura de los cerros desde el Postgres auxiliar
+    staging.py                             guardado de cada extracción en Parquet
+    calidad.py                             chequeos de nulos, duplicados y rangos antes de cargar
+    warehouse.py                           conexión al warehouse y carga idempotente de la capa raw
+    modelo.py                              dimensiones, hechos y umbrales del índice
+    pipeline.py                            los pasos que llama el DAG, sin depender de Airflow
+sql/catalogo/01_cerros.sql                 tabla de cerros del Postgres auxiliar, con los cinco iniciales
+sql/raw/01_tablas_raw.sql                  tablas de la capa raw
+sql/modelo/01_tablas_modelo.sql            dimensiones, tabla de hechos y vista de consumo
+sql/modelo/02_dim_fecha.sql                suma a dim_fecha las fechas nuevas de la ventana
+sql/modelo/03_fact_condiciones_diarias.sql recalcula los hechos y el índice de la ventana
+tests/                                     un archivo de tests por módulo de src/
+.github/workflows/ci.yml                   CI: ruff, mypy, pytest y gitleaks
+docker-compose.yml                         Airflow, su base y el Postgres de datos
+Makefile                                   atajos para los comandos más usados
+.env.example                               variables a completar (el .env real no se versiona)
+data/                                      Parquet de staging (no se versiona)
 ```
 
-## Plan de trabajo
+## Qué incluye
 
-Cada paso se hace en su propia rama y entra por Pull Request.
+| Qué | Dónde |
+|---|---|
+| Esquema estrella con granularidad definida (cerro y día) | `sql/modelo/`, sección [Modelo de datos](#modelo-de-datos) |
+| ELT en capas: raw tal como llega, después modelo y consumo | `sql/raw/`, `sql/modelo/` |
+| Postgres auxiliar con el catálogo de cerros que lee el pipeline | `sql/catalogo/`, `catalogo.py` |
+| Vista de consumo con los mejores días | `vw_mejores_dias` en `sql/modelo/01_tablas_modelo.sql` |
+| Checks de calidad propios que frenan la carga | `calidad.py`, sección [Calidad de datos](#calidad-de-datos) |
+| Umbrales del índice en una Airflow Variable | `umbrales_indice`, leída en `dags/clima_cerros.py` |
+| Decorador propio de reintentos | `retry.py`, usado en `extract.py` |
+| Docstrings en todo `src/`, chequeados por ruff | regla `D` en `pyproject.toml` |
+| Tipado chequeado con mypy en modo estricto | `pyproject.toml`, CI |
+| Linter en el CI | ruff en `.github/workflows/ci.yml` |
+| Búsqueda de credenciales en todo el historial | gitleaks en `.github/workflows/ci.yml` |
+| Makefile | `Makefile`, sección [Makefile](#makefile) |
+| Un Pull Request por parte, con descripción y CI en verde | sección [Cómo se construyó](#cómo-se-construyó) |
 
-1. Extracción: consultar Open-Meteo y llevar la respuesta a un DataFrame.
-2. Tests unitarios y CI con GitHub Actions (tests y linter).
-3. Docker Compose con Airflow, Postgres de desarrollo y Postgres auxiliar.
-4. Carga: Parquet en staging y capa raw en el warehouse.
-5. DAG incremental e idempotente.
-6. Modelo en SQL: dimensiones, hechos y vista de consumo.
-7. Checks de calidad (nulos, rangos y duplicados).
-8. Conexión a Redshift y prueba de punta a punta.
-9. Revisión final del README y video de defensa.
+## Cómo se construyó
+
+Cada parte se hizo en su propia rama y entró a `main` por Pull Request, con el CI en verde:
+
+1. Extracción de Open-Meteo a DataFrames (#1).
+2. Tests y CI con GitHub Actions (#2).
+3. Entorno con Docker Compose (#3).
+4. Carga: staging en Parquet y capa raw (#4).
+5. DAG diario incremental e idempotente (#5).
+6. Modelo estrella e índice de día apto (#6).
+7. Calidad de datos, umbrales configurables y Makefile (#7).
+8. Conexión a Redshift y prueba de punta a punta (#8).
+9. Cierre de la documentación (#9).
 
 ## Cómo correrlo
 
@@ -171,6 +205,15 @@ Hace falta Docker con Docker Compose.
 cp .env.example .env      # completar las contraseñas
 docker compose up -d
 ```
+
+En Linux, antes de levantar, crear la carpeta de logs y poner tu usuario en `AIRFLOW_UID`, como pide la documentación de Airflow para Docker:
+
+```
+mkdir -p logs
+echo "AIRFLOW_UID=$(id -u)" >> .env
+```
+
+El DAG arranca activo: apenas Airflow lo carga, procesa el día anterior. Para procesar otros días, ver [Backfill](#backfill).
 
 Levanta tres contenedores:
 

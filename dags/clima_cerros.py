@@ -28,6 +28,8 @@ def ventana(inicio: datetime, fin: datetime) -> tuple[date, date]:
     schedule=CronDataIntervalTimetable("0 3 * * *", timezone=ZONA),
     start_date=pendulum.datetime(2026, 12, 1, tz=ZONA),
     catchup=False,
+    # Airflow pausa los DAGs nuevos por defecto: en un entorno recién levantado no correría nada
+    is_paused_upon_creation=False,
     max_active_runs=1,
     default_args={"retries": 2, "retry_delay": timedelta(minutes=5)},
     tags=["clima"],
