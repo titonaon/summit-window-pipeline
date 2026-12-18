@@ -58,4 +58,4 @@ Cómo voy a ir armando el proyecto. Voy por partes: cada parte tiene su rama y e
 ### 9. Cierre
 - [x] Completar el README con cómo correrlo y las decisiones tomadas
 - [x] Revisar que todo funcione desde un clone limpio
-- [ ] Grabar la demo y sumar el link al README
+- [x] Grabar la demo y sumar el link al README
