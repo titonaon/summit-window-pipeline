@@ -44,7 +44,7 @@ probar-warehouse:
 	print(cursor.fetchone())"
 
 backfill:
-	@test -n "$(DESDE)" -a -n "$(HASTA)" || (echo "Uso: make backfill DESDE=2026-12-07 HASTA=2026-12-10" && exit 1)
+	@test -n "$(DESDE)" -a -n "$(HASTA)" || (echo "Uso: make backfill DESDE=2026-12-16 HASTA=2026-12-17" && exit 1)
 	docker compose exec airflow airflow backfill create --dag-id clima_cerros \
 		--from-date $(DESDE) --to-date $(HASTA) --reprocess-behavior completed
 
