@@ -6,7 +6,7 @@ La pregunta que busca responder es simple: **¿qué día conviene salir a cada c
 
 ## Demo
 
-Video recorriendo el proyecto, con una corrida del DAG de punta a punta contra Redshift: *link pendiente*.
+Video recorriendo el proyecto, con una corrida del DAG de punta a punta contra Redshift: [ver en Google Drive](https://drive.google.com/file/d/1oOts-_suznRTvQvMRh-zcHj2Gz5N93WD/view?usp=drive_link).
 
 ## Fuente de datos
 
